@@ -417,6 +417,33 @@ async function buildDailyReport(env) {
 const GAME_SEARCH_LIMIT = 200;
 const MAX_GAME_RESULTS = 10;
 
+function normalizeSearch(text) {
+    return String(text || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+}
+
+function matchesSearch(game, keyword) {
+    const queryTokens = normalizeSearch(keyword);
+
+    const gameTokens = normalizeSearch([
+        game.title,
+        game.console,
+        game.genre
+    ].join(" "));
+
+    return queryTokens.every(queryToken =>
+        gameTokens.some(gameToken =>
+            gameToken.startsWith(queryToken)
+        )
+    );
+}
+
 async function getGameResults(keyword, keywordRaw) {
     const header = [
         "<b>🎮 Katalog Game</b>",
@@ -450,12 +477,8 @@ async function getGameResults(keyword, keywordRaw) {
     const allGames = await queryGames({ limit: GAME_SEARCH_LIMIT });
 
     const matches = allGames.filter(function (game) {
-        return (
-            game.title.toLowerCase().includes(keyword) ||
-            game.console.toLowerCase().includes(keyword) ||
-            game.genre.toLowerCase().includes(keyword)
-        );
-    });
+    return matchesSearch(game, keyword);
+   });
 
     if (!matches.length) {
         return header.concat([

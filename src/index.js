@@ -58,7 +58,7 @@ export default {
             } else if (command === "/stats") {
                 const stats = await getStats(env, argument);
                 stats.push("");
-                stats.push("⚡ Response : " + (Date.now() - startedAt) + " ms");
+                stats.push("<i>Response : " + (Date.now() - startedAt) + " ms</i>");
 
                 await sendTelegramMessage(
                     env.TELEGRAM_BOT_TOKEN,
@@ -68,7 +68,7 @@ export default {
             } else if (command === "/report") {
                 const report = await buildDailyReport(env);
                 report.push("");
-                report.push("⚡ Response : " + (Date.now() - startedAt) + " ms");
+                report.push("<i>Response : " + (Date.now() - startedAt) + " ms</i>");
 
                 await sendTelegramMessage(
                     env.TELEGRAM_BOT_TOKEN,
@@ -76,8 +76,9 @@ export default {
                     report.join("\n")
                 );
             } else if (command === "/game") {
-                const keyword = parts.slice(1).join(" ").trim().toLowerCase();
-                const results = await getGameResults(keyword);
+                const keywordRaw = parts.slice(1).join(" ").trim();
+                const keyword = keywordRaw.toLowerCase();
+                const results = await getGameResults(keyword, keywordRaw);
 
                 await sendTelegramMessage(
                     env.TELEGRAM_BOT_TOKEN,
@@ -96,13 +97,12 @@ export default {
                         env.TELEGRAM_BOT_TOKEN,
                         message.chat.id,
                         [
-                            "⚠️ EmuZone.My.Id — Stats",
-                            "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+                            "<b>⚠️ EmuZone.My.Id — Stats</b>",
                             "",
                             "Gagal mengambil data. Coba lagi nanti.",
-                            "Detail: " + safeError(error),
+                            "Detail: " + escapeHtml(safeError(error)),
                             "",
-                            "🕐 " + getJakartaTime() + " WIB"
+                            "<i>" + getJakartaTime() + " WIB</i>"
                         ].join("\n")
                     );
                 } catch (sendError) {
@@ -126,7 +126,7 @@ export default {
         try {
             const report = await buildDailyReport(env);
             report.push("");
-            report.push("⚡ Response : " + (Date.now() - startedAt) + " ms");
+            report.push("<i>Response : " + (Date.now() - startedAt) + " ms</i>");
 
             await sendTelegramMessage(
                 env.TELEGRAM_BOT_TOKEN,
@@ -141,13 +141,11 @@ export default {
                     env.TELEGRAM_BOT_TOKEN,
                     env.TELEGRAM_ADMIN_ID,
                     [
-                        "⚠️ EmuZone.My.Id — Laporan Harian",
-                        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+                        "<b>⚠️ Gagal membuat laporan otomatis</b>",
                         "",
-                        "Gagal membuat laporan otomatis.",
-                        "Detail: " + safeError(error),
+                        "Detail: " + escapeHtml(safeError(error)),
                         "",
-                        "🕐 " + getJakartaTime() + " WIB"
+                        "<i>" + getJakartaTime() + " WIB</i>"
                     ].join("\n")
                 );
             } catch (sendError) {
@@ -159,82 +157,57 @@ export default {
 
 function getStartMessage() {
     return [
-        "🎮 EmuZone Analytics",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>🎮 EmuZone Analytics</b>",
         "",
-        "Halo, AsherMod! 👋",
+        "Halo, AsherMod!",
+        "Bot ini buat pantau performa website EmuZone.My.Id secara real-time.",
         "",
-        "Bot ini buat pantau performa",
-        "website EmuZone.My.Id secara real-time.",
-        "",
-        "📊 Yang bisa lo lakuin:",
+        "<b>Yang bisa lo lakuin:</b>",
         "• Pantau kunjungan website",
         "• Bandingkan traffic dengan kemarin",
         "• Lihat statistik berdasarkan periode",
         "• Cek jumlah game di katalog",
         "• Cari game via /game",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>Mulai cepat:</b>",
+        "/stats — snapshot hari ini",
+        "/game — cari game di katalog",
+        "/report — laporan harian sekarang",
+        "/help — daftar semua command",
         "",
-        "🚀 Mulai cepat:",
-        "/stats  → Snapshot hari ini",
-        "/game   → Cari game di katalog",
-        "/report → Laporan harian sekarang",
-        "/help   → Daftar semua command",
+        "<blockquote>Bot ini private, akses terbatas untuk owner.",
+        "Laporan harian dikirim otomatis tiap hari 07:00 WIB.</blockquote>",
         "",
-        "💡 Bot ini dibatasi untuk akun owner.",
-        "Laporan harian dikirim otomatis",
-        "setiap hari jam 07:00 WIB.",
-        "Data tetap bergantung pada sumber",
-        "Analytics dan Firestore yang tersedia.",
-        "",
-        "🕐 " + getJakartaTime() + " WIB"
+        "<i>" + getJakartaTime() + " WIB</i>"
     ].join("\n");
 }
 
 function getHelpMessage() {
     return [
-        "🎮 EmuZone Analytics — Help",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>🎮 EmuZone Analytics — Help</b>",
         "",
-        "📊 STATISTIK",
-        "/stats",
-        "   Snapshot hari ini",
+        "<b>Statistik</b>",
+        "/stats — snapshot hari ini",
+        "/stats today — hari ini + tren kemarin",
+        "/stats week — 7 hari terakhir",
+        "/stats month — 30 hari terakhir",
+        "/stats all — seluruh data tersedia",
         "",
-        "/stats today",
-        "   Statistik hari ini + tren kemarin",
+        "<b>Laporan</b>",
+        "/report — laporan harian (kemarin + tren)",
+        "<i>juga otomatis tiap 07:00 WIB</i>",
         "",
-        "/stats week",
-        "   Statistik 7 hari terakhir",
+        "<b>Katalog Game</b>",
+        "/game — 10 game terbaru",
+        "/game &lt;kata kunci&gt; — cari judul / konsol / genre",
+        "<i>pencarian tidak sensitif huruf besar/kecil</i>",
         "",
-        "/stats month",
-        "   Statistik 30 hari terakhir",
+        "<b>Info Bot</b>",
+        "/start — pesan sambutan",
+        "/help — daftar command",
         "",
-        "/stats all",
-        "   Seluruh data historis yang tersedia",
-        "",
-        "📬 LAPORAN",
-        "/report",
-        "   Laporan harian: data kemarin",
-        "   + tren lwn. 2 hari lalu.",
-        "   (juga otomatis tiap 07:00 WIB)",
-        "",
-        "🎮 KATALOG GAME",
-        "/game",
-        "   10 game terbaru",
-        "",
-        "/game <kata kunci>",
-        "   Cari judul / konsol / genre",
-        "",
-        "🤖 INFORMASI BOT",
-        "/start",
-        "   Pesan sambutan",
-        "/help",
-        "   Daftar command",
-        "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "🔒 Akses terbatas untuk owner",
-        "🕐 " + getJakartaTime() + " WIB"
+        "<blockquote>🔒 Akses terbatas untuk owner</blockquote>",
+        "<i>" + getJakartaTime() + " WIB</i>"
     ].join("\n");
 }
 
@@ -243,7 +216,7 @@ async function getStats(env, period) {
 
     if (!validPeriods.includes(period)) {
         return [
-            "⚠️ Periode tidak dikenal.",
+            "<b>⚠️ Periode tidak dikenal</b>",
             "",
             "Gunakan:",
             "/stats today",
@@ -275,39 +248,37 @@ async function getStats(env, period) {
         const trend = getTrend(current.visits, yesterday.visits);
 
         return [
-            "📊 EmuZone.My.Id — Stats",
-            "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+            "<b>📊 EmuZone.My.Id — Stats</b>",
+            "<i>Hari ini</i>",
             "",
-            "📅 TODAY",
-            "🌐 Visits    : " + formatNumber(current.visits),
-            "👁 Pageviews : " + formatNumber(current.pageViews),
-            "📈 Trend     : " + trend,
+            "<b>Visits</b> : " + formatNumber(current.visits),
+            "<b>Pageviews</b> : " + formatNumber(current.pageViews),
+            "<b>Trend</b> : " + trend,
             "",
-            "📚 CATALOG",
-            "🎮 Games     : " + formatNumber(games),
+            "<b>Catalog</b>",
+            "<b>Games</b> : " + formatNumber(games),
             "",
-            "🕐 " + getJakartaTime() + " WIB"
+            "<i>" + getJakartaTime() + " WIB</i>"
         ];
     }
 
     const labels = {
-        week: "7 HARI TERAKHIR",
-        month: "30 HARI TERAKHIR",
-        all: "SEMUA DATA TERSEDIA"
+        week: "7 hari terakhir",
+        month: "30 hari terakhir",
+        all: "seluruh data tersedia"
     };
 
     return [
-        "📊 EmuZone.My.Id — Stats",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>📊 EmuZone.My.Id — Stats</b>",
+        "<i>" + labels[selectedPeriod] + "</i>",
         "",
-        "📅 " + labels[selectedPeriod],
-        "🌐 Visits    : " + formatNumber(current.visits),
-        "👁 Pageviews : " + formatNumber(current.pageViews),
+        "<b>Visits</b> : " + formatNumber(current.visits),
+        "<b>Pageviews</b> : " + formatNumber(current.pageViews),
         "",
-        "📚 CATALOG",
-        "🎮 Games     : " + formatNumber(games),
+        "<b>Catalog</b>",
+        "<b>Games</b> : " + formatNumber(games),
         "",
-        "🕐 " + getJakartaTime() + " WIB"
+        "<i>" + getJakartaTime() + " WIB</i>"
     ];
 }
 
@@ -429,30 +400,30 @@ async function buildDailyReport(env) {
     const trend = getTrend(yesterday.visits, dayBefore.visits);
 
     return [
-        "📊 Laporan Harian — EmuZone.My.Id",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>📊 Laporan Harian — EmuZone.My.Id</b>",
+        "<i>Kemarin · " + formatJakartaDate(yesterdayRange.start.slice(0, 10)) + "</i>",
         "",
-        "📅 KEMARIN (" + formatJakartaDate(yesterdayRange.start.slice(0, 10)) + ")",
-        "🌐 Visits    : " + formatNumber(yesterday.visits),
-        "👁 Pageviews : " + formatNumber(yesterday.pageViews),
-        "📈 Trend     : " + trend,
+        "<b>Visits</b> : " + formatNumber(yesterday.visits),
+        "<b>Pageviews</b> : " + formatNumber(yesterday.pageViews),
+        "<b>Trend</b> : " + trend,
         "",
-        "📚 CATALOG",
-        "🎮 Games     : " + formatNumber(games),
+        "<b>Catalog</b>",
+        "<b>Games</b> : " + formatNumber(games),
         "",
-        "🕐 " + getJakartaTime() + " WIB — laporan otomatis"
+        "<i>" + getJakartaTime() + " WIB — laporan otomatis</i>"
     ];
 }
 
 const GAME_SEARCH_LIMIT = 200;
 const MAX_GAME_RESULTS = 10;
 
-async function getGameResults(keyword) {
+async function getGameResults(keyword, keywordRaw) {
     const header = [
-        "🎮 EmuZone — Katalog Game",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "<b>🎮 Katalog Game</b>",
         ""
     ];
+
+    const displayKeyword = escapeHtml((keywordRaw || keyword).trim());
 
     if (!keyword) {
         const newest = await queryGames({
@@ -466,13 +437,13 @@ async function getGameResults(keyword) {
         });
 
         if (!newest.length) {
-            return header.concat(["Katalog masih kosong."]);
+            return header.concat(["<i>Katalog masih kosong.</i>"]);
         }
 
         return header.concat(
-            ["🆕 " + newest.length + " game terbaru:", ""],
-            formatGameList(newest),
-            ["", "💡 Cari game: /game <kata kunci>"]
+            ["<i>" + newest.length + " game terbaru</i>", ""],
+            [formatGameList(newest)],
+            ["", "<blockquote>Cari game: /game &lt;kata kunci&gt;</blockquote>"]
         );
     }
 
@@ -488,11 +459,9 @@ async function getGameResults(keyword) {
 
     if (!matches.length) {
         return header.concat([
-            "🔍 Tidak ada game yang cocok dengan:",
-            '"' + keyword + '"',
+            "<i>Tidak ada game yang cocok dengan \"" + displayKeyword + "\"</i>",
             "",
-            "💡 Coba kata kunci lain, atau kirim /game",
-            "   untuk melihat game terbaru."
+            "<blockquote>Coba kata kunci lain, atau kirim /game untuk melihat game terbaru.</blockquote>"
         ]);
     }
 
@@ -500,16 +469,17 @@ async function getGameResults(keyword) {
 
     return header.concat(
         [
-            "🔍 \"" + keyword + "\" — " + formatNumber(matches.length) + " game",
+            "<i>Hasil untuk \"" + displayKeyword + "\" — " +
+                formatNumber(matches.length) + " game</i>",
             ""
         ],
-        formatGameList(shown),
+        [formatGameList(shown)],
         [
             "",
             matches.length > shown.length
-                ? "… " + formatNumber(matches.length - shown.length) +
-                  " lainnya. Persempit kata kunci."
-                : "💡 /game <kata kunci> untuk cari game lain"
+                ? "<blockquote>… " + formatNumber(matches.length - shown.length) +
+                  " lainnya. Persempit kata kunci.</blockquote>"
+                : "<blockquote>/game &lt;kata kunci&gt; untuk cari game lain</blockquote>"
         ]
     );
 }
@@ -570,40 +540,33 @@ function parseGameDocument(document) {
 }
 
 function formatGameList(games) {
-    const lines = [];
+    return games.map(function (game, index) {
+        const meta = [
+            game.console,
+            game.genre,
+            game.rating ? "⭐ " + game.rating : "",
+            game.size,
+            game.region
+        ].filter(Boolean).map(escapeHtml).join(" · ");
 
-    games.forEach(function (game, index) {
-        const meta = [game.console, game.genre].filter(Boolean).join(" · ");
-
-        let line = String(index + 1) + ". " + (game.title || "(tanpa judul)");
+        let entry = "<b>" + (index + 1) + ". " +
+            escapeHtml(game.title || "(tanpa judul)") + "</b>";
 
         if (meta) {
-            line += "\n   🕹 " + meta;
-        }
-
-        const extras = [];
-
-        if (game.rating) extras.push("⭐ " + game.rating);
-        if (game.size) extras.push("📦 " + game.size);
-        if (game.region) extras.push("🌍 " + game.region);
-
-        if (extras.length) {
-            line += "\n   " + extras.join(" · ");
+            entry += "\n<i>" + meta + "</i>";
         }
 
         if (game.status && game.status.toLowerCase() !== "playable") {
-            line += "\n   ⚠️ " + game.status;
+            entry += "\n<i>Status: " + escapeHtml(game.status) + "</i>";
         }
 
         if (game.slug) {
-            line += "\n   🔗 " + SITE_URL + "/game?slug=" +
+            entry += "\n" + SITE_URL + "/game?slug=" +
                 encodeURIComponent(game.slug);
         }
 
-        lines.push(line);
-    });
-
-    return lines;
+        return entry;
+    }).join("\n\n");
 }
 
 function readString(field) {
@@ -733,7 +696,8 @@ async function sendTelegramMessage(token, chatId, text) {
             },
             body: JSON.stringify({
                 chat_id: chatId,
-                text: text
+                text: text,
+                parse_mode: "HTML"
             })
         }
     );
@@ -754,6 +718,13 @@ function getJakartaTime() {
         minute: "2-digit",
         hour12: false
     }).format(new Date()).replace(".", ":").replace(":", ".");
+}
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
 }
 
 function safeError(error) {

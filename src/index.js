@@ -4,6 +4,7 @@ const CF_SITE_TAG = "02c7e2b7d4ba4872b6c9fe7775b9c296";
 
 const FIRESTORE_PROJECT = "emulator-games-id-bf695";
 const TELEGRAM_API = "https://api.telegram.org/bot";
+const SITE_URL = "https://emuzone.my.id";
 const TIME_ZONE = "Asia/Jakarta";
 const WIB_OFFSET = "+07:00";
 
@@ -563,7 +564,8 @@ function parseGameDocument(document) {
         rating: readNumber(fields.rating),
         size: readString(fields.size),
         region: readString(fields.region),
-        emulator: readString(fields.emulator)
+        emulator: readString(fields.emulator),
+        slug: readString(fields.slug)
     };
 }
 
@@ -591,6 +593,11 @@ function formatGameList(games) {
 
         if (game.status && game.status.toLowerCase() !== "playable") {
             line += "\n   ⚠️ " + game.status;
+        }
+
+        if (game.slug) {
+            line += "\n   🔗 " + SITE_URL + "/game?slug=" +
+                encodeURIComponent(game.slug);
         }
 
         lines.push(line);

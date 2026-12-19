@@ -1,3 +1,9 @@
 name = "emuzone-stats-bot"
 main = "src/index.js"
-compatibility_date = "2026-10-09" 
+compatibility_date = "2026-10-09"
+
+# Laporan harian otomatis ke Telegram owner.
+# Cron berjalan dalam UTC: 00:00 UTC = 07:00 WIB.
+# Ubah jam laporan dengan menyesuaikan ekspresi di bawah.
+[triggers]
+crons = ["0 0 * * *"]

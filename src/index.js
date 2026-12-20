@@ -85,6 +85,16 @@ export default {
                     message.chat.id,
                     results.join("\n")
                 );
+            } else if (command === "/editor") {
+                const keywordRaw = parts.slice(1).join(" ").trim();
+                const keyword = keywordRaw.toLowerCase();
+                const results = await getEditorResults(keyword, keywordRaw);
+
+                await sendTelegramMessage(
+                    env.TELEGRAM_BOT_TOKEN,
+                    message.chat.id,
+                    results.join("\n")
+                );
             }
 
             return new Response("OK");
@@ -168,6 +178,7 @@ function getStartMessage() {
         "• Lihat statistik berdasarkan periode",
         "• Cek jumlah game di katalog",
         "• Cari game via /game",
+        "• Buka editor game via /editor",
         "",
         "<b>Mulai cepat:</b>",
         "/stats — snapshot hari ini",
@@ -201,6 +212,10 @@ function getHelpMessage() {
         "/game — 10 game terbaru",
         "/game &lt;kata kunci&gt; — cari judul / konsol / genre",
         "<i>pencarian tidak sensitif huruf besar/kecil</i>",
+        "",
+        "/editor &lt;nama game&gt;",
+        "Link langsung ke admin editor game itu",
+        "<i>contoh: /editor reco love</i>",
         "",
         "<b>Info Bot</b>",
         "/start — pesan sambutan",
@@ -507,6 +522,79 @@ async function getGameResults(keyword, keywordRaw) {
     );
 }
 
+async function getEditorResults(keyword, keywordRaw) {
+    const header = [
+        "<b>✏️ Editor Game</b>",
+        ""
+    ];
+
+    const displayKeyword = escapeHtml((keywordRaw || keyword).trim());
+
+    if (!keyword) {
+        return header.concat([
+            "<blockquote>Gunakan: /editor &lt;nama game&gt;",
+            "Contoh: /editor reco love</blockquote>"
+        ]);
+    }
+
+    const allGames = await queryGames({ limit: GAME_SEARCH_LIMIT });
+
+    const matches = allGames.filter(function (game) {
+        return matchesSearch(game, keyword);
+    });
+
+    if (!matches.length) {
+        return header.concat([
+            "<i>Tidak ada game yang cocok dengan \"" + displayKeyword + "\"</i>",
+            "",
+            "<blockquote>Coba nama game lain, contoh: /editor reco love</blockquote>"
+        ]);
+    }
+
+    const shown = matches.slice(0, MAX_GAME_RESULTS);
+
+    return header.concat(
+        [
+            "<i>Hasil untuk \"" + displayKeyword + "\" — " +
+                formatNumber(matches.length) + " game</i>",
+            ""
+        ],
+        [formatEditorList(shown)],
+        [
+            "",
+            matches.length > shown.length
+                ? "<blockquote>… " + formatNumber(matches.length - shown.length) +
+                  " lainnya. Persempit nama game.</blockquote>"
+                : "<blockquote>Klik link untuk membuka editor game.</blockquote>"
+        ]
+    );
+}
+
+function formatEditorList(games) {
+    return games.map(function (game, index) {
+        const meta = [
+            game.console,
+            game.genre
+        ].filter(Boolean).map(escapeHtml).join(" · ");
+
+        let entry = "<b>" + (index + 1) + ". " +
+            escapeHtml(game.title || "(tanpa judul)") + "</b>";
+
+        if (meta) {
+            entry += "\n<i>" + meta + "</i>";
+        }
+
+        if (game.id) {
+            entry += "\n" + SITE_URL + "/admin/editor?id=" +
+                encodeURIComponent(game.id);
+        } else {
+            entry += "\n<i>ID dokumen tidak tersedia</i>";
+        }
+
+        return entry;
+    }).join("\n\n");
+}
+
 async function queryGames(options) {
     const url =
         "https://firestore.googleapis.com/v1/projects/" +
@@ -550,6 +638,8 @@ function parseGameDocument(document) {
     const fields = document.fields || {};
 
     return {
+        // Document ID = segmen terakhir document.name, dipakai editor admin.
+        id: (document.name || "").split("/").pop() || "",
         title: readString(fields.title),
         console: readString(fields.console),
         genre: readString(fields.genre),
